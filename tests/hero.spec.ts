@@ -36,6 +36,7 @@ const textTarget = (page: Page, text: string) => hero(page).locator('.inspect-ta
  * while targets are still sliding in miss them: the tip moves away from the pointer and closes.
  */
 async function settle(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() =>
     Promise.all(
       document.getAnimations()
@@ -128,6 +129,10 @@ for (const h of heroes) {
       test.skip(isMobile, 'No hover on touch');
       await page.goto(h.path);
       await settle(page);
+      // The CTA sits at the bottom edge of a 720px viewport, and the site scrolls smoothly: any scroll (Playwright's
+      // own scroll-into-view included) keeps gliding after it returns, moving the page under the pointer and closing
+      // the tip. Scroll first, instantly, then point, as a visitor would.
+      await hero(page).getByTestId('cv-download').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await hero(page).getByTestId('cv-download').hover();
       await expect(openTip(page)).toContainText("getByRole('link'");
       await page.locator('.inspect-copy').hover();
