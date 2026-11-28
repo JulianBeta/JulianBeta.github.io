@@ -223,11 +223,12 @@ export const skills: { group: L; items: string[] }[] = [
   { group: { en: 'Practices', es: 'Prácticas' }, items: ['Test strategy', 'BDD / Gherkin', 'Shift-left', 'TDD', 'QA governance', 'Mentorship'] },
 ];
 
-export const certifications: { name: string; issuer: string }[] = [
-  { name: 'ISTQB® Certified Tester – Foundation Level', issuer: 'iSQI' },
-  { name: 'AWS Certified AI Practitioner', issuer: 'Amazon Web Services' },
-  { name: 'Break Into AI Testing', issuer: 'Engenious University' },
-  { name: 'AI-powered QA: Automatización y Agentes en Software Testing', issuer: 'Udemy' },
+/** `lang`: the language of the certification's own name, marked up when it differs from the page. */
+export const certifications: { name: string; issuer: string; lang: Lang }[] = [
+  { name: 'ISTQB® Certified Tester – Foundation Level', issuer: 'iSQI', lang: 'en' },
+  { name: 'AWS Certified AI Practitioner', issuer: 'Amazon Web Services', lang: 'en' },
+  { name: 'Break Into AI Testing', issuer: 'Engenious University', lang: 'en' },
+  { name: 'AI-powered QA: Automatización y Agentes en Software Testing', issuer: 'Udemy', lang: 'es' },
 ];
 
 export interface Project {

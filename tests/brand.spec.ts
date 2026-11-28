@@ -15,6 +15,9 @@ test.describe('Brand assets', () => {
       expect.soft(res.status(), href!).toBe(200);
     }
     const manifest = await (await request.get('/site.webmanifest')).json();
+    expect(manifest.icons.length).toBeGreaterThanOrEqual(3); // 192, 512 and maskable 512
+    expect(manifest).toMatchObject({ id: '/', start_url: '/', scope: '/', name: 'Julian Betancourt Cuervo', lang: 'en' });
+    expect(manifest.description).toMatch(/QA/);
     for (const icon of manifest.icons) expect.soft((await request.get(icon.src)).status(), icon.src).toBe(200);
   });
 

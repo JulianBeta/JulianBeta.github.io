@@ -1,6 +1,11 @@
 {
-  "name": "Julian Betancourt",
+  "id": "/",
+  "name": "Julian Betancourt Cuervo",
   "short_name": "JB",
+  "description": "Senior QA Automation Engineer · Playwright SME · AI-Assisted Testing",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import type { Lang } from '../data/profile';
+import { profile, type Lang } from '../data/profile';
 import { t, localePath } from '../data/i18n';
 import { formatDate, type Post } from '../data/blog';
 
@@ -13,9 +13,30 @@ const { lang, post } = Astro.props;
 const { Content } = await render(post);
 const other: Lang = lang === 'en' ? 'es' : 'en';
 const altPath = localePath(other, post.data.translation ? `/blog/${post.data.translation}/` : '/blog/');
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const jsonLd = {
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.date.toISOString(),
+  inLanguage: lang,
+  keywords: post.data.tags.join(', '),
+  url,
+  mainEntityOfPage: url,
+  author: { '@type': 'Person', name: profile.name, url: profile.website },
+  image: new URL('/og-image.png', Astro.site).href,
+};
 ---
 
-<Base lang={lang} title={post.data.title} description={post.data.description} altPath={altPath}>
+<Base
+  lang={lang}
+  title={post.data.title}
+  description={post.data.description}
+  altPath={altPath}
+  hasTranslation={!!post.data.translation}
+  article={{ published: post.data.date, tags: post.data.tags }}
+  jsonLd={jsonLd}
+>
   <article class="section">
     <div class="container narrow prose">
       <p><a href={localePath(lang, '/blog/')}>{t(lang, 'blog.back')}</a></p>

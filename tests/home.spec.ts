@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mainNav } from './nav';
 import { expectFontLoaded } from './fonts';
 
 test.describe('Home page', () => {
@@ -56,9 +57,8 @@ test.describe('Home page', () => {
   });
 
   test('in-page navigation scrolls to sections', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Main nav is hidden on small screens');
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Projects' }).click();
+    await (await mainNav(page, isMobile)).getByRole('link', { name: 'Projects' }).click();
     await expect(page).toHaveURL(/#projects$/);
     await expect(page.locator('#projects')).toBeInViewport();
   });

@@ -58,6 +58,7 @@ const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="robots" content="noindex" />
     <title>{profile.name} — {labels.title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -110,6 +111,8 @@ const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
       .contact { display: flex; flex-wrap: wrap; gap: 0.02in 0.16in; margin: 0; padding: 0; list-style: none; font-size: 8.6pt; color: #c9d2dc; }
       .contact li { display: inline-flex; align-items: center; gap: 0.05in; }
       .contact .icon { color: var(--sea-green); }
+      /* On screen the contact links are tap targets (WCAG 2.2: at least 24px). Print keeps the compact line. */
+      @media screen { .contact a { display: inline-flex; align-items: center; min-height: 24px; padding-inline: 2px; } }
 
       section { margin-bottom: 0.14in; }
       h2 {
@@ -155,6 +158,18 @@ const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
       .list span { color: var(--muted); }
       .projects li { margin-bottom: 0.06in; }
       .projects .wip { color: var(--muted); font-style: italic; font-weight: 400; }
+
+      /* Phones: one readable column on screen. Print (and the PDFs) keep the two-page Letter layout above. */
+      @media screen and (max-width: 640px) {
+        body { padding: 0 1rem 1.5rem; font-size: 10.5pt; box-shadow: none; }
+        .cv-header { margin: 0 -1rem 1rem; padding: 1.5rem 1rem 1.25rem; grid-template-columns: 1fr; gap: 0.75rem; }
+        .cv-header h1 { font-size: 22pt; }
+        .skills, .two-col { grid-template-columns: 1fr; gap: 0.25rem 0; }
+        .two-col { gap: 1rem; }
+        .skills dd { margin-bottom: 0.4rem; }
+        .job-head { flex-wrap: wrap; gap: 0 0.75rem; }
+        .earlier li { grid-template-columns: 1fr; }
+      }
       .projects a { color: var(--blue-deep); font-family: var(--mono); font-size: 8.2pt; }
     </style>
   </head>
@@ -225,7 +240,7 @@ const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
         <section>
           <h2>{labels.certs}</h2>
           <ul class="list">
-            {certifications.map((c) => <li><strong>{c.name}</strong> <span>· {c.issuer}</span></li>)}
+            {certifications.map((c) => <li><strong lang={c.lang !== lang ? c.lang : undefined}>{c.name}</strong> <span>· {c.issuer}</span></li>)}
           </ul>
         </section>
         <section>

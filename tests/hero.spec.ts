@@ -28,9 +28,8 @@ const heroes = [
 
 const hero = (page: Page) => page.locator('[data-hero]');
 const openTip = (page: Page) => page.locator('.inspect-tip');
-/** Text elements are named groups while Inspect mode is on. */
-const textTarget = (page: Page, text: string) =>
-  hero(page).getByRole('group', { name: /Playwright locator|Locator de Playwright/ }).filter({ hasText: text });
+/** Text elements become focusable groups while Inspect mode is on. */
+const textTarget = (page: Page, text: string) => hero(page).locator('.inspect-target[data-focusable]').filter({ hasText: text });
 
 /** Runs an offered locator exactly as a visitor would paste it into a test. */
 function resolve(page: Page, code: string): Locator {
@@ -76,6 +75,10 @@ for (const h of heroes) {
       test.skip(isMobile, 'Keyboard flow');
       await page.goto(h.path);
       const name = textTarget(page, 'Julian Betancourt');
+      // Screen readers hear the content first; the locator comes after, as the description.
+      await expect(name).toHaveAccessibleName('');
+      await expect(name).toHaveAccessibleDescription(/^(Playwright locator|Locator de Playwright): page\.getByRole\('heading'/);
+      await expect(name.getByRole('heading', { level: 1 })).toHaveAccessibleName('Julian Betancourt');
       await name.focus();
       await expect(openTip(page)).toContainText("getByRole('heading'");
       await page.keyboard.press('Tab');
@@ -124,7 +127,22 @@ for (const h of heroes) {
       await expectTipInsideViewport(page);
     });
 
-    test('Copy puts the locator on the clipboard and only then confirms', async ({ page, context }) => {
+    test('tapping the role switch or a CTA shows its locator, and tapping elsewhere hides it', async ({ page, isMobile }) => {
+      test.skip(!isMobile, 'Touch only');
+      await page.goto(h.path);
+      await roleButton(page, h.roles.lead).tap();
+      await expect(roleButton(page, h.roles.lead)).toHaveAttribute('aria-pressed', 'true');
+      await expect(openTip(page)).toContainText("getByRole('button'");
+      const vp = page.viewportSize()!;
+      await page.touchscreen.tap(4, vp.height - 4); // empty hero background
+      await expect(openTip(page)).toHaveCount(0);
+      await hero(page).getByTestId('cv-download').tap();
+      await expect(openTip(page)).toContainText("getByRole('link'");
+      await expectTipInsideViewport(page);
+    });
+
+    test('Copy puts the locator on the clipboard and only then confirms', async ({ page, context, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Clipboard permissions can only be granted in Chromium');
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.goto(h.path);
       await textTarget(page, h.text.engineer).focus();
@@ -172,8 +190,8 @@ for (const h of heroes) {
       await page.goto(h.path);
       await hero(page).getByTestId('cv-download').focus();
       await expectTipInsideViewport(page);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow).toBe(0);
+      // Polled: a late font load can change the width after the first read.
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       const label = roleButton(page, h.roles.engineer);
       expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     });
@@ -200,6 +218,7 @@ for (const h of heroes) {
       await hero(page).getByTestId('cv-download').focus();
       await expect(openTip(page)).toBeVisible();
       const controls = page.locator('.role-switch button, .inspect-toggle, .inspect-copy, .lang-switch, [data-hero] .btn');
+      expect(await controls.count()).toBeGreaterThanOrEqual(5);
       for (const control of await controls.all()) {
         const box = (await control.boundingBox())!;
         // Rounded: layout can report sub-pixel values such as 43.99999.
@@ -213,7 +232,9 @@ for (const h of heroes) {
       await roleButton(page, h.roles.lead).click();
       await hero(page).getByTestId('cv-download').focus();
       await expect(openTip(page)).toBeVisible();
-      const results = await new AxeBuilder({ page }).include('[data-hero]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      // Focusing can leave the top controls under the sticky header, which axe reports as an obscured target.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const results = await new AxeBuilder({ page }).include('[data-hero]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
     });
   });

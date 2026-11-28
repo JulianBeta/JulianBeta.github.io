@@ -43,7 +43,7 @@ const posts = (await getPosts(lang)).slice(0, 3);
       {experience.map((job) => (
         <li class="job">
           <div class="job-head">
-            <h3>{job.role[lang]} <span class="at">· {job.company}</span></h3>
+            <h3><span lang={lang === 'es' && job.role.es === job.role.en ? 'en' : undefined}>{job.role[lang]}</span> <span class="at">· {job.company}</span></h3>
             <p class="job-meta">
               <time datetime={job.start}>{formatMonth(job.start, lang)}</time> –{' '}
               {job.end ? <time datetime={job.end}>{formatMonth(job.end, lang)}</time> : t(lang, 'exp.present')}
@@ -53,7 +53,7 @@ const posts = (await getPosts(lang)).slice(0, 3);
           <ul class="job-highlights">
             {job.highlights[lang].map((h) => <li>{h}</li>)}
           </ul>
-          <ul class="chips" aria-label="Stack">
+          <ul class="chips" aria-label={t(lang, 'exp.stack')}>
             {job.stack.map((s) => <li>{s}</li>)}
           </ul>
         </li>
@@ -69,7 +69,8 @@ const posts = (await getPosts(lang)).slice(0, 3);
       {skills.map((g) => (
         <div class="card">
           <h3>{g.group[lang]}</h3>
-          <ul class="chips">{g.items.map((i) => <li>{i}</li>)}</ul>
+          {/* Skill names are English terms of the trade: on Spanish pages they keep English pronunciation. */}
+          <ul class="chips" lang={lang === 'es' ? 'en' : undefined}>{g.items.map((i) => <li>{i}</li>)}</ul>
         </div>
       ))}
     </div>
@@ -77,7 +78,7 @@ const posts = (await getPosts(lang)).slice(0, 3);
     <h2 class="sub">{t(lang, 'section.certs')}</h2>
     <ul class="certs">
       {certifications.map((c) => (
-        <li><strong>{c.name}</strong><span>{c.issuer}</span></li>
+        <li><strong lang={c.lang !== lang ? c.lang : undefined}>{c.name}</strong><span>{c.issuer}</span></li>
       ))}
     </ul>
   </div>

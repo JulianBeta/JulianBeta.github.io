@@ -37,6 +37,8 @@ const toc = [
   ['ds-patterns', c.patterns.title],
   ['ds-retired', c.retired.title],
 ];
+// The scrollable table regions need names of their own: the section already carries the title.
+const tableLabel = lang === 'es' ? 'tabla' : 'table';
 ---
 
 <Base lang={lang} title={c.title} description={c.description}>
@@ -76,7 +78,7 @@ const toc = [
       <p set:html={md(c.color.intro)} />
       <p set:html={md(c.color.naming)} />
       {c.tokenUsageNote && <p class="ds-note">{c.tokenUsageNote}</p>}
-      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={c.color.title}>
+      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={`${c.color.title} · ${tableLabel}`}>
         <table class="ds-table">
           <thead><tr><th scope="col">{c.color.token}</th><th scope="col">{c.color.dark}</th><th scope="col">{c.color.light}</th><th scope="col">{c.color.variable}</th><th scope="col">{c.color.usage}</th></tr></thead>
           <tbody>
@@ -98,7 +100,7 @@ const toc = [
     <section id="ds-contrast" aria-labelledby="ds-contrast-t">
       <h2 id="ds-contrast-t">{c.contrast.title}</h2>
       <p set:html={md(c.contrast.intro)} />
-      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={c.contrast.title}>
+      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={`${c.contrast.title} · ${tableLabel}`}>
         <table class="ds-table">
           <thead><tr><th scope="col">{c.contrast.pair}</th><th scope="col">{c.color.dark}</th><th scope="col">{c.color.light}</th></tr></thead>
           <tbody>
@@ -107,7 +109,15 @@ const toc = [
                 <th scope="row"><code>{fg}</code> / <code>{bg}</code></th>
                 {themes.map((theme) => {
                   const ratio = contrast(fg, bg, theme);
-                  return <td data-contrast={Math.floor(ratio * 100) / 100}>{ratio.toFixed(1)}:1</td>;
+                  // A rendered sample of the pair: the test measures these real colors instead of trusting `ratio`.
+                  return (
+                    <td data-contrast={Math.floor(ratio * 100) / 100}>
+                      <span class="ds-pair" aria-hidden="true" style={`background: ${resolveColor('surface-raised', theme)}`}>
+                        <span style={`background: ${resolveColor(bg, theme)}; color: ${resolveColor(fg, theme)}`}>Aa</span>
+                      </span>
+                      {ratio.toFixed(1)}:1
+                    </td>
+                  );
                 })}
               </tr>
             ))}
@@ -142,7 +152,7 @@ const toc = [
     <section id="ds-spacing" aria-labelledby="ds-spacing-t">
       <h2 id="ds-spacing-t">{c.spacing.title}</h2>
       <p class="ds-note" lang="en">{tokens.spacing.note}</p>
-      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={c.spacing.title}>
+      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={`${c.spacing.title} · ${tableLabel}`}>
         <table class="ds-table">
           <thead><tr><th scope="col">{c.spacing.name}</th><th scope="col">{c.spacing.value}</th><th scope="col">{c.spacing.usage}</th></tr></thead>
           <tbody>
@@ -177,7 +187,7 @@ const toc = [
     <section id="ds-motion" aria-labelledby="ds-motion-t">
       <h2 id="ds-motion-t">{c.motion.title}</h2>
       <p set:html={md(c.motion.intro)} />
-      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={c.motion.title}>
+      <div class="ds-table-wrap" tabindex="0" role="region" aria-label={`${c.motion.title} · ${tableLabel}`}>
         <table class="ds-table">
           <thead><tr><th scope="col">{c.motion.name}</th><th scope="col">{c.motion.value}</th><th scope="col">{c.motion.usage}</th></tr></thead>
           <tbody>
@@ -212,7 +222,7 @@ const toc = [
               {doc.markup && <div class="ds-example" inert set:html={doc.markup(lang)} />}
               {doc.id === 'logo' && <div class="ds-example" inert><Logo size="2.1rem" color="var(--bright-snow)" /></div>}
               {doc.id === 'icon' && <div class="ds-example" inert><Icon name="download" size="1.5rem" /></div>}
-              {doc.id === 'social-links' && <div class="ds-example" inert><SocialLinks /></div>}
+              {doc.id === 'social-links' && <div class="ds-example" inert><SocialLinks lang={lang} /></div>}
               <pre class="ds-code" tabindex="0" role="group" aria-label={`${doc.name}: ${c.components.usage}`}><code>{doc.markup ? doc.markup(lang) : doc.usage}</code></pre>
               <dl class="ds-meta">
                 <div><dt>{c.components.provides}</dt><dd set:html={md(doc.provides[lang])} /></div>
@@ -258,6 +268,8 @@ const toc = [
   .ds-table tbody th { font-weight: 400; white-space: nowrap; }
   .ds-table td:not(:last-child) { white-space: nowrap; }
   .ds-table td:last-child { min-width: 16rem; }
+  .ds-pair { display: inline-flex; margin-right: 0.5rem; border-radius: 6px; overflow: hidden; vertical-align: middle; }
+  .ds-pair > span { padding: 0.05rem 0.45rem; font-weight: 600; }
   .ds-swatch { display: inline-block; width: 1.1rem; height: 1.1rem; margin-right: 0.45rem; vertical-align: -0.2em; border: 1px solid var(--muted); border-radius: 4px; background: var(--swatch); }
 
   .ds-logos, .ds-type, .ds-radii, .ds-icons { list-style: none; margin: 1rem 0 0; padding: 0; }

@@ -9,6 +9,11 @@ export const ui = {
     'nav.collab': 'Collaborations',
     'nav.blog': 'Blog',
     'nav.contact': 'Contact',
+    'nav.label': 'Main',
+    'nav.menu': 'Menu',
+    'exp.stack': 'Stack',
+    'social.email': 'Email',
+    'footer.privacy': 'No cookies, no analytics, no tracking. Emails you send are only used to reply.',
     'hero.cta.cv': 'Download CV',
     'hero.cta.contact': 'Get in touch',
     'hero.roles': 'Show role',
@@ -58,6 +63,11 @@ export const ui = {
     'nav.collab': 'Colaboraciones',
     'nav.blog': 'Blog',
     'nav.contact': 'Contacto',
+    'nav.label': 'Principal',
+    'nav.menu': 'Menú',
+    'exp.stack': 'Tecnologías',
+    'social.email': 'Correo',
+    'footer.privacy': 'Sin cookies, sin analítica, sin rastreo. Los correos que envíes solo se usan para responderte.',
     'hero.cta.cv': 'Descargar CV',
     'hero.cta.contact': 'Contáctame',
     'hero.roles': 'Ver rol',
@@ -126,6 +136,10 @@ export function formatMonth(ym: string, lang: Lang): string {
     year: 'numeric',
     timeZone: 'UTC',
   });
-  // es-CO gives "sept de 2026"; render "Sept 2026" to match the English style.
-  return lang === 'es' ? label.replace(' de ', ' ').replace(/^./, (c) => c.toUpperCase()) : label;
+  return lang === 'es' ? tidyEsMonth(label) : label;
+}
+
+/** es-CO gives "sept de 2026" or, with some ICU versions, "sept. de 2026": render "Sept 2026" like English. */
+export function tidyEsMonth(label: string): string {
+  return label.replace(/\.?\s+de\s+/, ' ').replace(/^./, (c) => c.toUpperCase());
 }
