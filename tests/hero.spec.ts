@@ -133,6 +133,12 @@ for (const h of heroes) {
       await roleButton(page, h.roles.lead).tap();
       await expect(roleButton(page, h.roles.lead)).toHaveAttribute('aria-pressed', 'true');
       await expect(openTip(page)).toContainText("getByRole('button'");
+      // iOS Safari sends no click for a tap on a non-interactive area: reproduce that on every engine.
+      await page.evaluate(() =>
+        document.addEventListener('click', (e) => {
+          if (e.target instanceof Element && !e.target.closest('a, button')) e.stopImmediatePropagation();
+        }, true),
+      );
       const vp = page.viewportSize()!;
       await page.touchscreen.tap(4, vp.height - 4); // empty hero background
       await expect(openTip(page)).toHaveCount(0);

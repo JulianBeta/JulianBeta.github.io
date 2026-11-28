@@ -258,8 +258,9 @@ const [firstRole] = hero.roles;
       const target = targetOf(e.target);
       if (target) openTip(target);
     });
-    // ...and a tap anywhere else closes it, since nothing on the page loses focus.
-    document.addEventListener('click', (e) => {
+    // ...and a tap anywhere else closes it, since nothing on the page loses focus. pointerdown, not click:
+    // iOS Safari doesn't fire click for taps on non-interactive areas such as the page background.
+    document.addEventListener('pointerdown', (e) => {
       if (open && !(e.target instanceof Node && open.target.contains(e.target))) closeTip();
     });
 
