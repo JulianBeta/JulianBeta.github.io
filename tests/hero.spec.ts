@@ -127,15 +127,17 @@ for (const h of heroes) {
 
     test('hovering a target shows its locator, and the pointer can move onto the tip', async ({ page, isMobile }) => {
       test.skip(isMobile, 'No hover on touch');
+      // On the default 720px viewport the CTA sits on the fold, so reaching it or its tip meant a (smooth) scroll,
+      // and the page moved under the pointer: the tip closed (flaky on Linux CI, where fonts set the fold). A taller
+      // window keeps the whole hero on screen, so nothing scrolls and the test checks only the pointer handoff.
+      await page.setViewportSize({ width: 1280, height: 1000 });
       await page.goto(h.path);
       await settle(page);
-      // The CTA sits at the bottom edge of a 720px viewport, and the site scrolls smoothly: any scroll (Playwright's
-      // own scroll-into-view included) keeps gliding after it returns, moving the page under the pointer and closing
-      // the tip. Scroll first, instantly, then point, as a visitor would.
-      await hero(page).getByTestId('cv-download').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await hero(page).getByTestId('cv-download').hover();
       await expect(openTip(page)).toContainText("getByRole('link'");
+      await settle(page); // the tip's own fade-in
       await page.locator('.inspect-copy').hover();
+      expect(await page.evaluate(() => scrollY)).toBe(0);
       await expect(openTip(page)).toBeVisible();
     });
 
