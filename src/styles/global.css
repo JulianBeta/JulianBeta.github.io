@@ -82,10 +82,30 @@ h3 { font-size: 1.2rem; font-weight: 500; }
   font-size: 0.85rem; color: var(--text); text-decoration: none;
 }
 .lang-switch:hover { border-color: var(--accent); color: var(--text); }
-@media (max-width: 760px) {
-  .site-header nav { display: none; }
-  .lang-switch { margin-left: auto; }
+/* Mobile menu: a native popover, shown only below the desktop breakpoint. */
+.menu-toggle {
+  display: none; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.3rem 0.9rem; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer;
 }
+.menu-toggle:hover, .menu-toggle:has(+ :popover-open) { border-color: var(--accent); }
+.nav-menu {
+  position: fixed; inset: 4rem 0 auto; width: auto; max-height: calc(100svh - 4rem); overflow-y: auto; margin: 0; padding: 0.5rem 1.25rem 1rem;
+  border: 0; border-bottom: 1px solid var(--border); background: var(--bg-alt); color: var(--text); box-shadow: var(--shadow-float);
+}
+.nav-menu::backdrop { background: rgba(1, 22, 39, 0.6); }
+.nav-menu-list { list-style: none; margin: 0; padding: 0; }
+.nav-menu-list a { display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--border); color: var(--text); text-decoration: none; font-family: var(--display); font-size: 1.1rem; letter-spacing: 0.03em; }
+.nav-menu-list li:last-child a { border-bottom: 0; }
+.nav-menu-list a:hover { color: var(--accent); }
+@media (max-width: 760px) {
+  .nav-desktop { display: none; }
+  .lang-switch { margin-left: auto; }
+  .menu-toggle { display: inline-flex; }
+  .header-inner { gap: 0.6rem; }
+}
+@media (min-width: 761px) { .nav-menu { display: none; } }
+/* Very small screens: the name leaves the layout but stays as the link's accessible name. */
+@media (max-width: 380px) { .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
 /* Hero */
 .hero {
@@ -166,9 +186,11 @@ html.js .hero .inspect-target:focus-visible { outline: 3px solid var(--accent); 
 .scroll-cue .icon { animation: scroll-bob 1.8s ease-in-out 2; }
 @keyframes scroll-bob { 50% { transform: translateY(5px); } }
 
-/* Only motion goes: transforms stay, because some of them carry state (the role switch indicator). */
+/* Only motion goes, site-wide: transforms that carry state stay (the role switch indicator), while
+   decorative hover movement (button lift, screenshot zoom) is dropped. */
 @media (prefers-reduced-motion: reduce) {
-  .hero *, .hero *::after, .inspect-toast, .ds-example *, .ds-example *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn:hover, .collab:hover .collab-shot img { transform: none !important; }
 }
 
 .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
@@ -253,7 +275,10 @@ html.js .hero .inspect-target:focus-visible { outline: 3px solid var(--accent); 
 .site-footer { border-top: 1px solid var(--border); padding: 2rem 0; color: var(--muted); font-size: 0.9rem; }
 .footer-inner { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
 .footer-inner p { margin: 0; }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; margin: 0; padding: 0; }
+.footer-nav a, .social--row .social-link { display: inline-flex; align-items: center; min-height: 44px; }
 .check { color: var(--accent); }
+.footer-inner .privacy { flex-basis: 100%; font-size: 0.8rem; }
 
 /* Brand logo & icons */
 .icon { flex: none; vertical-align: -0.15em; }
@@ -298,3 +323,4 @@ html.js .hero .inspect-target:focus-visible { outline: 3px solid var(--accent); 
 .collab-stack .chips { margin-top: 0.35rem; }
 .chips-test li { background: var(--chip-test-bg); color: var(--chip-test-text); }
 .collab .project-links { margin-top: auto; padding-top: 1rem; }
+.notfound-es { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }

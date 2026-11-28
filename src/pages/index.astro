@@ -1,8 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
+import { profile } from '../data/profile';
 import Home from '../components/Home.astro';
 ---
 
-<Base lang="en">
+<Base
+  lang="en"
+  jsonLd={{
+    '@type': 'Person',
+    name: profile.name,
+    jobTitle: profile.headline.en,
+    url: profile.website,
+    image: new URL('/og-image.png', profile.website).href,
+    address: { '@type': 'PostalAddress', addressLocality: 'Bogotá', addressCountry: 'CO' },
+    sameAs: [profile.linkedin, profile.github],
+  }}
+>
   <Home lang="en" />
 </Base>

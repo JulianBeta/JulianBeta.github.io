@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { expectFontLoaded } from './fonts';
-import { CVS, cvFingerprint } from '../scripts/cv-fingerprint.mjs';
+import { CVS, MANIFEST, cvFingerprint } from '../scripts/cv-fingerprint.mjs';
 
 const cvs = [
   { path: '/cv/', lang: 'en', present: 'Present', certs: /Certifications/ },
@@ -11,6 +11,13 @@ const cvs = [
 
 for (const { path, lang, present, certs } of cvs) {
   test.describe(`CV ${path}`, () => {
+    test('reads as one column on a phone, without sideways scrolling', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(path);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      await expect(page.locator('.two-col')).toHaveCSS('grid-template-columns', /^\S+px$/); // a single track
+    });
+
     test('lists current role first and only certifications under education', async ({ page }) => {
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -45,7 +52,7 @@ for (const { path, lang, present, certs } of cvs) {
 
     test('has no WCAG A/AA accessibility violations', async ({ page }) => {
       await page.goto(path);
-      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
     });
 
@@ -55,6 +62,7 @@ for (const { path, lang, present, certs } of cvs) {
       await page.evaluate(() => document.fonts.ready);
       const pdf = await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true });
       const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? [];
+      expect(pages.length).toBeGreaterThan(0); // 0 would mean the PDF couldn't be read, not that it fits
       expect(pages.length).toBeLessThanOrEqual(2);
     });
   });
@@ -62,15 +70,18 @@ for (const { path, lang, present, certs } of cvs) {
 
 // The PDFs visitors download are committed files produced by `npm run cv`. These tests fail when they no longer
 // match the current CV page, or when the committed file itself is longer than two pages.
+// Device-independent, and the fingerprint must be taken exactly as `npm run cv` takes it: desktop Chromium,
+// print media set before the page loads.
 test.describe('committed CV PDFs', () => {
-  const manifest = JSON.parse(readFileSync('public/cv/cv-manifest.json', 'utf8'));
+  test.skip(({ browserName, isMobile }) => browserName !== 'chromium' || isMobile, 'Checked once, on desktop Chromium');
+  const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 
   for (const { path, out } of CVS) {
     const file = out.split('/').pop()!;
 
     test(`${file} is up to date with ${path} (run "npm run cv" if this fails)`, async ({ page }) => {
-      await page.goto(path);
       await page.emulateMedia({ media: 'print' });
+      await page.goto(path, { waitUntil: 'networkidle' });
       expect(manifest[file]?.textSha256, `${file} fingerprint`).toBe(await cvFingerprint(page));
     });
 

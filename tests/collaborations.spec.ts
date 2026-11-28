@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mainNav } from './nav';
 
 const SITES = [
   { name: /Gloria Norato/, url: 'https://glorianorato.netlify.app', repo: 'https://github.com/JulianBeta/gloria-norato-web', tested: true },
@@ -30,9 +31,8 @@ for (const [path, title, live] of [['/', 'Development Collaborations', 'Live sit
 }
 
 test('the nav links to the collaborations section', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Main nav is hidden on small screens');
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Collaborations' }).click();
+  await (await mainNav(page, isMobile)).getByRole('link', { name: 'Collaborations' }).click();
   await expect(page).toHaveURL(/#collaborations$/);
   await expect(page.locator('#collaborations')).toBeInViewport();
 });
@@ -40,5 +40,6 @@ test('the nav links to the collaborations section', async ({ page, isMobile }) =
 test('collaboration screenshots are served', async ({ page, request }) => {
   await page.goto('/');
   const srcs = await page.locator('#collaborations img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')));
+  expect(srcs).toHaveLength(SITES.length); // one per client card
   for (const src of srcs) expect((await request.get(src!)).status(), src!).toBe(200);
 });

@@ -7,6 +7,8 @@ const count = (pattern: RegExp) => [...specs.matchAll(pattern)].length;
 const componentCount = count(/^    id: '/gm);
 const logoCount = count(/\{ file: 'jb-mark-/g);
 const pairCount = count(/^  \['[a-z-]+', '[a-z-]+'\],$/gm);
+// If the source formatting changes, the regexes find 0 and the page checks below would pass on an empty page.
+if (!componentCount || !logoCount || !pairCount) throw new Error(`Design-system source patterns no longer match (components ${componentCount}, logos ${logoCount}, pairs ${pairCount})`);
 
 for (const path of ['/design-system/', '/es/design-system/']) {
   test.describe(`Design system ${path}`, () => {
@@ -48,11 +50,31 @@ for (const path of ['/design-system/', '/es/design-system/']) {
       }
     });
 
-    test('every allowed text pair reaches 4.5:1 in both themes', async ({ page }) => {
+    test('every allowed text pair reaches 4.5:1 in both themes, measured from the rendered colors', async ({ page }) => {
       await page.goto(path);
-      const ratios = await page.locator('[data-contrast]').evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.contrast)));
-      expect(ratios).toHaveLength(pairCount * 2);
-      for (const ratio of ratios) expect.soft(ratio).toBeGreaterThanOrEqual(4.5);
+      // Measures each rendered sample (text over its background over the raised surface) with the WCAG formula,
+      // independently of the build's own math, then checks the number the page prints agrees.
+      const cells = await page.locator('[data-contrast]').evaluateAll((els) =>
+        els.map((td) => {
+          const rgba = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number).concat(1).slice(0, 4);
+          const over = ([r, g, b, a]: number[], [br, bg, bb]: number[]) => [r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)];
+          const lum = (rgb: number[]) => {
+            const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const base = td.querySelector('.ds-pair')!;
+          const sample = base.firstElementChild!;
+          const ground = over(rgba(getComputedStyle(sample).backgroundColor), rgba(getComputedStyle(base).backgroundColor));
+          const text = over(rgba(getComputedStyle(sample).color), ground);
+          const [hi, lo] = [lum(text), lum(ground)].sort((a, b) => b - a);
+          return { measured: (hi + 0.05) / (lo + 0.05), printed: Number((td as HTMLElement).dataset.contrast) };
+        }),
+      );
+      expect(cells).toHaveLength(pairCount * 2);
+      for (const { measured, printed } of cells) {
+        expect.soft(measured).toBeGreaterThanOrEqual(4.5);
+        expect.soft(Math.abs(measured - printed), `printed ${printed}, measured ${measured.toFixed(2)}`).toBeLessThan(0.05);
+      }
     });
 
     test('every component has a live example or usage, and its code', async ({ page }) => {
@@ -95,8 +117,8 @@ for (const path of ['/design-system/', '/es/design-system/']) {
     test('nothing overflows a 320px screen', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(path);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow).toBe(0);
+      // Polled: a late font load can change the width after the first read.
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     });
   });
 }
@@ -107,3 +129,23 @@ test('the footer links to the design system in the page language', async ({ page
   await expect(page).toHaveURL(/\/es\/design-system\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sistema de diseño');
 });
+
+// Reduced motion covers the whole site, not only the hero and the design-system examples.
+for (const path of ['/', '/es/', '/blog/']) {
+  test(`${path} has no motion with reduced motion on`, async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path);
+    const moving = await page.locator('body *').evaluateAll((els) =>
+      els.filter((el) => {
+        const cs = getComputedStyle(el);
+        return cs.animationName !== 'none' || cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+      }).map((el) => el.className.toString() || el.tagName),
+    );
+    expect(moving).toEqual([]);
+    if (!isMobile && path !== '/blog/') {
+      const button = page.locator('main .btn').first();
+      await button.hover();
+      await expect(button).toHaveCSS('transform', 'none');
+    }
+  });
+}

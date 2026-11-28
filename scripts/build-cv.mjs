@@ -9,11 +9,22 @@ import { CVS, MANIFEST, cvFingerprint } from './cv-fingerprint.mjs';
 const PORT = 4330;
 const base = `http://localhost:${PORT}`;
 
-// Server errors (port in use, missing dist/) are shown instead of surfacing later as a vague timeout.
-const server = spawn('npx', ['astro', 'preview', '--port', String(PORT), '--ignore-lock'], { stdio: ['ignore', 'ignore', 'inherit'] });
+// A server already on the port would be printed from instead of this build: refuse to start.
+if (await fetch(base).then(() => true, () => false)) throw new Error(`Port ${PORT} is already in use; stop that server first`);
+
+// Astro's own binary in its own process group, so cleanup stops the server itself, not just a wrapper
+// (`npx` didn't forward the signal and could leave the server running). Server errors (port in use,
+// missing dist/) are shown instead of surfacing later as a vague timeout.
+const server = spawn('node_modules/.bin/astro', ['preview', '--port', String(PORT), '--ignore-lock'], {
+  stdio: ['ignore', 'ignore', 'inherit'],
+  detached: true,
+});
+let exited = false;
+server.on('exit', () => { exited = true; });
 let browser;
 try {
   for (let i = 0; ; i++) {
+    if (exited) throw new Error('Preview server exited before it was ready (see the error above)');
     try {
       if ((await fetch(`${base}/cv/`)).ok) break;
     } catch {}
@@ -37,5 +48,5 @@ try {
   copyFileSync(MANIFEST, MANIFEST.replace(/^public\//, 'dist/'));
 } finally {
   await browser?.close();
-  server.kill();
+  if (!exited) process.kill(-server.pid, 'SIGTERM');
 }

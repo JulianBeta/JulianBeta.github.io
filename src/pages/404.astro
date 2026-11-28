@@ -2,13 +2,19 @@
 import Base from '../layouts/Base.astro';
 ---
 
-<!-- There is one 404 page for both languages, so the language switch goes to the Spanish home page. -->
+<!-- GitHub Pages serves this one page for every missing URL, English or Spanish, so it speaks both.
+     Each block carries its own lang so screen readers switch voice. -->
 <Base lang="en" title="404" altPath="/es/" noindex>
   <section class="section">
     <div class="container narrow center">
       <h1>404 · <span class="fail">✗</span> expected page, received nothing</h1>
       <p class="lead">This test didn't pass. Let's go back to a known good state.</p>
-      <p><a class="btn btn-primary" href="/">Home</a> <a class="btn btn-ghost" href="/es/" lang="es" hreflang="es">Inicio</a></p>
+      <p><a class="btn btn-primary" href="/">Home</a></p>
+      <div lang="es" class="notfound-es" data-testid="notfound-es">
+        <h2>Página esperada, no recibida</h2>
+        <p class="lead">Esta prueba no pasó. Volvamos a un estado conocido.</p>
+        <p><a class="btn btn-ghost" href="/es/" hreflang="es">Inicio</a></p>
+      </div>
     </div>
   </section>
 </Base>

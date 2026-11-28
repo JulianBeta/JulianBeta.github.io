@@ -36,8 +36,6 @@ const [firstRole] = hero.roles;
   data-copied={t(lang, 'hero.inspect.copied')}
   data-copy-failed={t(lang, 'hero.inspect.copyFailed')}
 >
-  <script is:inline>document.documentElement.classList.add('js');</script>
-
   <div class="inspect-bar rise needs-js" style="--delay: 0.05s">
     <button class="inspect-toggle" type="button" aria-pressed="true" data-inspect-toggle>
       <span class="inspect-led" aria-hidden="true"></span>
@@ -62,7 +60,7 @@ const [firstRole] = hero.roles;
       <div class="role-switch" role="group" aria-label={t(lang, 'hero.roles')} data-role-switch data-active={firstRole.id}>
         <span class="role-switch-indicator" aria-hidden="true"></span>
         {hero.roles.map((role, i) => (
-          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-role={role.id} data-locator={locators.role(role.label)}>{role.label}</button>
+          <button type="button" aria-pressed={i === 0 ? 'true' : 'false'} data-role={role.id} data-locator={locators.role(role.label)} lang={lang === 'es' ? 'en' : undefined}>{role.label}</button>
         ))}
       </div>
     </div>
@@ -198,15 +196,16 @@ const [firstRole] = hero.roles;
       hint.textContent = on ? data.hintOn! : data.hintOff!;
       for (const target of targets) {
         if (!('focusable' in target.dataset)) continue;
-        // Keyboard and touch reach the text elements only while there is something to reveal.
+        // Keyboard and touch reach the text elements only while there is something to reveal. The content stays
+        // the accessible name; the locator is the description, read after it (not instead of it).
         if (on) {
           target.tabIndex = 0;
           target.setAttribute('role', 'group');
-          target.setAttribute('aria-label', `${data.locatorLabel}: ${target.dataset.locator}`);
+          target.setAttribute('aria-description', `${data.locatorLabel}: ${target.dataset.locator}`);
         } else {
           target.removeAttribute('tabindex');
           target.removeAttribute('role');
-          target.removeAttribute('aria-label');
+          target.removeAttribute('aria-description');
         }
       }
     }
@@ -252,6 +251,16 @@ const [firstRole] = hero.roles;
     });
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeTip();
+    });
+    // Touch: iOS Safari doesn't focus buttons or links on tap, so focusin never fires for the role switch and
+    // the CTAs. The tip opens on click instead, after the control has done its job (bubbling order).
+    root.addEventListener('click', (e) => {
+      const target = targetOf(e.target);
+      if (target) openTip(target);
+    });
+    // ...and a tap anywhere else closes it, since nothing on the page loses focus.
+    document.addEventListener('click', (e) => {
+      if (open && !(e.target instanceof Node && open.target.contains(e.target))) closeTip();
     });
 
     setInspecting(true);
