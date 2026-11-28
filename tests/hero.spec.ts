@@ -31,6 +31,20 @@ const openTip = (page: Page) => page.locator('.inspect-tip');
 /** Text elements become focusable groups while Inspect mode is on. */
 const textTarget = (page: Page, text: string) => hero(page).locator('.inspect-target[data-focusable]').filter({ hasText: text });
 
+/**
+ * Waits for the hero's entrance animations to finish (the infinite LED pulse excluded). Pointer tests that start
+ * while targets are still sliding in miss them: the tip moves away from the pointer and closes.
+ */
+async function settle(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 /** Runs an offered locator exactly as a visitor would paste it into a test. */
 function resolve(page: Page, code: string): Locator {
   return new Function('page', `return ${code};`)(page);
@@ -113,6 +127,7 @@ for (const h of heroes) {
     test('hovering a target shows its locator, and the pointer can move onto the tip', async ({ page, isMobile }) => {
       test.skip(isMobile, 'No hover on touch');
       await page.goto(h.path);
+      await settle(page);
       await hero(page).getByTestId('cv-download').hover();
       await expect(openTip(page)).toContainText("getByRole('link'");
       await page.locator('.inspect-copy').hover();
@@ -122,6 +137,7 @@ for (const h of heroes) {
     test('tapping a text target shows its locator on touch screens', async ({ page, isMobile }) => {
       test.skip(!isMobile, 'Touch only');
       await page.goto(h.path);
+      await settle(page);
       await hero(page).getByText(h.text.engineer).tap();
       await expect(openTip(page)).toContainText('getByText');
       await expectTipInsideViewport(page);
@@ -130,6 +146,7 @@ for (const h of heroes) {
     test('tapping the role switch or a CTA shows its locator, and tapping elsewhere hides it', async ({ page, isMobile }) => {
       test.skip(!isMobile, 'Touch only');
       await page.goto(h.path);
+      await settle(page);
       await roleButton(page, h.roles.lead).tap();
       await expect(roleButton(page, h.roles.lead)).toHaveAttribute('aria-pressed', 'true');
       await expect(openTip(page)).toContainText("getByRole('button'");
