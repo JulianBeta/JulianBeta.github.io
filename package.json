@@ -14,19 +14,19 @@
   "type": "module",
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/sitemap": "^3.7.6",
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource-variable/oswald": "^5.3.0",
-    "astro": "^7.4.7"
+    "astro": "^7.4.13"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.0",
-    "@iconify-json/tabler": "^1.2.43",
+    "@iconify-json/tabler": "^1.2.46",
     "@iconify/utils": "^3.1.7",
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "private": true,
   "engines": {
